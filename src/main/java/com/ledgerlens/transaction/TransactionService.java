@@ -21,16 +21,16 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> listForAccount(Long accountId) {
-        findAccount(accountId);
+    public List<TransactionResponse> listForAccount(Long userId, Long accountId) {
+        findAccount(userId, accountId);
         return transactions.findByAccountIdOrderByDateDesc(accountId).stream()
                 .map(TransactionResponse::from)
                 .toList();
     }
 
     @Transactional
-    public TransactionResponse create(Long accountId, TransactionRequest request) {
-        Account account = findAccount(accountId);
+    public TransactionResponse create(Long userId, Long accountId, TransactionRequest request) {
+        Account account = findAccount(userId, accountId);
         Category category = request.category() != null ? request.category() : Category.OTHER;
 
         Transaction saved = transactions.save(new Transaction(account, request.date(),
@@ -39,8 +39,8 @@ public class TransactionService {
     }
 
     @Transactional
-    public TransactionResponse update(Long id, TransactionRequest request) {
-        Transaction t = findTransaction(id);
+    public TransactionResponse update(Long userId, Long id, TransactionRequest request) {
+        Transaction t = findTransaction(userId, id);
         t.setDate(request.date());
         t.setDescription(request.description());
         t.setMerchant(request.merchant());
@@ -52,17 +52,17 @@ public class TransactionService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        transactions.delete(findTransaction(id));
+    public void delete(Long userId, Long id) {
+        transactions.delete(findTransaction(userId, id));
     }
 
-    private Account findAccount(Long id) {
-        return accounts.findById(id)
+    private Account findAccount(Long userId, Long id) {
+        return accounts.findByIdAndOwnerId(id, userId)
                 .orElseThrow(() -> new NotFoundException("Account " + id + " not found"));
     }
 
-    private Transaction findTransaction(Long id) {
-        return transactions.findById(id)
+    private Transaction findTransaction(Long userId, Long id) {
+        return transactions.findByIdAndAccountOwnerId(id, userId)
                 .orElseThrow(() -> new NotFoundException("Transaction " + id + " not found"));
     }
 }

@@ -3,6 +3,8 @@ package com.ledgerlens.transaction;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,24 +28,30 @@ public class TransactionController {
     }
 
     @GetMapping("/accounts/{accountId}/transactions")
-    public List<TransactionResponse> list(@PathVariable Long accountId) {
-        return service.listForAccount(accountId);
+    public List<TransactionResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable Long accountId) {
+        return service.listForAccount(userId(jwt), accountId);
     }
 
     @PostMapping("/accounts/{accountId}/transactions")
     @ResponseStatus(HttpStatus.CREATED)
-    public TransactionResponse create(@PathVariable Long accountId, @Valid @RequestBody TransactionRequest request) {
-        return service.create(accountId, request);
+    public TransactionResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable Long accountId,
+            @Valid @RequestBody TransactionRequest request) {
+        return service.create(userId(jwt), accountId, request);
     }
 
     @PutMapping("/transactions/{id}")
-    public TransactionResponse update(@PathVariable Long id, @Valid @RequestBody TransactionRequest request) {
-        return service.update(id, request);
+    public TransactionResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @Valid @RequestBody TransactionRequest request) {
+        return service.update(userId(jwt), id, request);
     }
 
     @DeleteMapping("/transactions/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        service.delete(id);
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        service.delete(userId(jwt), id);
+    }
+
+    private Long userId(Jwt jwt) {
+        return Long.valueOf(jwt.getSubject());
     }
 }

@@ -2,12 +2,17 @@ package com.ledgerlens.account;
 
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.ledgerlens.user.User;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class Account {
@@ -15,6 +20,10 @@ public class Account {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private User owner;
 
     private String name;
 
@@ -26,13 +35,18 @@ public class Account {
     protected Account() {
     }
 
-    public Account(String name, AccountType type) {
+    public Account(User owner, String name, AccountType type) {
+        this.owner = owner;
         this.name = name;
         this.type = type;
     }
 
     public Long getId() {
         return id;
+    }
+
+    public User getOwner() {
+        return owner;
     }
 
     public String getName() {
