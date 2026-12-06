@@ -1,5 +1,6 @@
 package com.ledgerlens.transaction;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -10,4 +11,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findByAccountIdOrderByDateDesc(Long accountId);
 
     Optional<Transaction> findByIdAndAccountOwnerId(Long id, Long ownerId);
+
+    List<Transaction> findByAccountOwnerIdAndDateBetween(Long ownerId, LocalDate start, LocalDate end);
 }

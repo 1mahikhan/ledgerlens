@@ -39,4 +39,15 @@ class TestUsers {
         Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
         return id.longValue();
     }
+
+    static void addTransaction(MockMvc mvc, String auth, Long accountId, String date, String amount,
+            String category) throws Exception {
+        String body = """
+                {"date": "%s", "description": "Test %s", "amount": %s, "category": "%s"}
+                """.formatted(date, category, amount, category);
+
+        mvc.perform(post("/api/accounts/" + accountId + "/transactions").header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+    }
 }

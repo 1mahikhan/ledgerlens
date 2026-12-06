@@ -24,6 +24,12 @@ public class ApiExceptionHandler {
         return Map.of("error", e.getMessage());
     }
 
+    @ExceptionHandler(BadRequestException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, Object> handleBadRequest(BadRequestException e) {
+        return Map.of("error", e.getMessage());
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Map<String, Object> handleUnauthorized(UnauthorizedException e) {
