@@ -11,6 +11,7 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ledgerlens.budget.BudgetRepository;
 import com.ledgerlens.common.BadRequestException;
 import com.ledgerlens.transaction.Category;
 import com.ledgerlens.transaction.Transaction;
@@ -22,9 +23,11 @@ public class ReportService {
     private static final int MAX_MONTHS = 24;
 
     private final TransactionRepository transactions;
+    private final BudgetRepository budgets;
 
-    public ReportService(TransactionRepository transactions) {
+    public ReportService(TransactionRepository transactions, BudgetRepository budgets) {
         this.transactions = transactions;
+        this.budgets = budgets;
     }
 
     @Transactional(readOnly = true)
@@ -60,6 +63,18 @@ public class ReportService {
 
         return totals.entrySet().stream()
                 .map(entry -> new MonthlySpending(entry.getKey().toString(), entry.getValue()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BudgetVsActual> budgetVsActual(Long userId, String month) {
+        YearMonth yearMonth = parseMonth(month);
+        Map<Category, BigDecimal> spent = spentPerCategory(userId, yearMonth);
+
+        return budgets.findByOwnerIdAndMonth(userId, yearMonth.toString()).stream()
+                .map(budget -> BudgetVsActual.from(budget,
+                        spent.getOrDefault(budget.getCategory(), BigDecimal.ZERO)))
+                .sorted(Comparator.comparing(BudgetVsActual::category))
                 .toList();
     }
 

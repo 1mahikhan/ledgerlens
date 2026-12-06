@@ -31,6 +31,11 @@ public class ReportController {
         return service.spendingByMonth(userId(jwt), from, to);
     }
 
+    @GetMapping("/budgets")
+    public List<BudgetVsActual> budgetVsActual(@AuthenticationPrincipal Jwt jwt, @RequestParam String month) {
+        return service.budgetVsActual(userId(jwt), month);
+    }
+
     private Long userId(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());
     }
