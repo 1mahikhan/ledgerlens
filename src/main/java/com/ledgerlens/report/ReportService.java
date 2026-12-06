@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,8 @@ import com.ledgerlens.transaction.TransactionRepository;
 @Service
 public class ReportService {
 
+    private static final int MAX_MONTHS = 24;
+
     private final TransactionRepository transactions;
 
     public ReportService(TransactionRepository transactions) {
@@ -29,6 +32,34 @@ public class ReportService {
         return spentPerCategory(userId, parseMonth(month)).entrySet().stream()
                 .map(entry -> new CategorySpending(entry.getKey(), entry.getValue()))
                 .sorted(Comparator.comparing(CategorySpending::spent).reversed())
+                .toList();
+    }
+
+    // every month in the range is listed, even ones with no spending
+    @Transactional(readOnly = true)
+    public List<MonthlySpending> spendingByMonth(Long userId, String from, String to) {
+        YearMonth start = parseMonth(from);
+        YearMonth end = parseMonth(to);
+        if (end.isBefore(start)) {
+            throw new BadRequestException("to must not be before from");
+        }
+        if (end.isAfter(start.plusMonths(MAX_MONTHS - 1))) {
+            throw new BadRequestException("range can be at most " + MAX_MONTHS + " months");
+        }
+
+        Map<YearMonth, BigDecimal> totals = new TreeMap<>();
+        for (YearMonth month = start; !month.isAfter(end); month = month.plusMonths(1)) {
+            totals.put(month, BigDecimal.ZERO);
+        }
+        for (Transaction t : transactions.findByAccountOwnerIdAndDateBetween(userId, start.atDay(1),
+                end.atEndOfMonth())) {
+            if (isSpending(t)) {
+                totals.merge(YearMonth.from(t.getDate()), t.getAmount().negate(), BigDecimal::add);
+            }
+        }
+
+        return totals.entrySet().stream()
+                .map(entry -> new MonthlySpending(entry.getKey().toString(), entry.getValue()))
                 .toList();
     }
 

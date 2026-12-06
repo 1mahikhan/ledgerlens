@@ -25,6 +25,12 @@ public class ReportController {
         return service.spendingByCategory(userId(jwt), month);
     }
 
+    @GetMapping("/monthly")
+    public List<MonthlySpending> spendingByMonth(@AuthenticationPrincipal Jwt jwt, @RequestParam String from,
+            @RequestParam String to) {
+        return service.spendingByMonth(userId(jwt), from, to);
+    }
+
     private Long userId(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());
     }
