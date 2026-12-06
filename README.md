@@ -63,6 +63,36 @@ are cleaned up, for example `CHECKCARD 1101 CHIPOTLE 1234 NEW YORK NY` becomes `
 Rows that are already saved on the account (same date, amount and description) are skipped, so
 uploading the same file twice doesn't double count. Imported rows get the category `OTHER` for now.
 
+## Reports
+
+Spending by category for one month, biggest first:
+
+```
+curl "localhost:8080/api/reports/categories?month=2026-11" -H "Authorization: Bearer <token>"
+```
+
+Spending per month over a range (both ends included, at most 24 months). Months with no spending
+show up as 0:
+
+```
+curl "localhost:8080/api/reports/monthly?from=2026-06&to=2026-11" -H "Authorization: Bearer <token>"
+```
+
+Each of your budgets for a month next to what you actually spent:
+
+```
+curl "localhost:8080/api/reports/budgets?month=2026-11" -H "Authorization: Bearer <token>"
+```
+
+```
+[{"budgetId": 1, "category": "DINING", "budget": 150.00, "spent": 55.50, "remaining": 94.50, "overBudget": false}]
+```
+
+Amounts are stored negative for money out and positive for money in. Reports only count money out,
+shown as a positive number, and leave out `TRANSFER` rows since moving money between your own
+accounts isn't spending. Only your own transactions and budgets are used. Months must look like
+`2026-11`, anything else (or a backwards or too long range) gives a 400.
+
 ## Endpoints so far
 
 | Method | Path | What it does |
@@ -79,3 +109,6 @@ uploading the same file twice doesn't double count. Imported rows get the catego
 | GET | `/api/budgets?month=2026-11` | your budgets for a month |
 | PUT | `/api/budgets` | set a category's budget for a month |
 | DELETE | `/api/budgets/{id}` | delete a budget |
+| GET | `/api/reports/categories?month=2026-11` | spending by category for a month |
+| GET | `/api/reports/monthly?from=2026-06&to=2026-11` | spending per month |
+| GET | `/api/reports/budgets?month=2026-11` | budget vs actual for a month |
