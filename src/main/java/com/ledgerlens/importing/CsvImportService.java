@@ -22,10 +22,13 @@ public class CsvImportService {
 
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
+    private final CategoryClassifier classifier;
 
-    public CsvImportService(AccountRepository accounts, TransactionRepository transactions) {
+    public CsvImportService(AccountRepository accounts, TransactionRepository transactions,
+            CategoryClassifier classifier) {
         this.accounts = accounts;
         this.transactions = transactions;
+        this.classifier = classifier;
     }
 
     // only rows that were already saved before this upload count as duplicates,
@@ -41,7 +44,8 @@ public class CsvImportService {
             existing.add(key(t.getDate(), t.getAmount(), t.getDescription()));
         }
 
-        List<Transaction> toSave = new ArrayList<>();
+        List<ParsedTransaction> newRows = new ArrayList<>();
+        List<String> descriptions = new ArrayList<>();
         int skipped = 0;
         for (ParsedTransaction row : csv.rows()) {
             String description = shorten(row.description(), 255);
@@ -49,8 +53,16 @@ public class CsvImportService {
                 skipped++;
                 continue;
             }
-            toSave.add(new Transaction(account, row.date(), description, shorten(row.merchant(), 100),
-                    row.amount(), Category.OTHER));
+            newRows.add(row);
+            descriptions.add(description);
+        }
+
+        List<Category> categories = classifier.classify(descriptions);
+        List<Transaction> toSave = new ArrayList<>();
+        for (int i = 0; i < newRows.size(); i++) {
+            ParsedTransaction row = newRows.get(i);
+            toSave.add(new Transaction(account, row.date(), descriptions.get(i), shorten(row.merchant(), 100),
+                    row.amount(), categories.get(i)));
         }
 
         transactions.saveAll(toSave);
