@@ -36,6 +36,11 @@ public class ReportController {
         return service.budgetVsActual(userId(jwt), month);
     }
 
+    @GetMapping("/unusual")
+    public List<UnusualCharge> unusualCharges(@AuthenticationPrincipal Jwt jwt) {
+        return service.unusualCharges(userId(jwt));
+    }
+
     private Long userId(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());
     }

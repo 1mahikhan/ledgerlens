@@ -78,6 +78,11 @@ public class ReportService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<UnusualCharge> unusualCharges(Long userId) {
+        return UnusualCharges.find(transactions.findByAccountOwnerId(userId));
+    }
+
     private Map<Category, BigDecimal> spentPerCategory(Long userId, YearMonth month) {
         Map<Category, BigDecimal> totals = new EnumMap<>(Category.class);
         for (Transaction t : transactions.findByAccountOwnerIdAndDateBetween(userId, month.atDay(1),
