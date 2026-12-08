@@ -24,6 +24,25 @@ is used.
 ./mvnw test
 ```
 
+`./mvnw verify` also writes a JaCoCo coverage report to `target/site/jacoco/index.html` and fails
+the build if line coverage drops below 80%. Measured on 2026-12-05: **89.5% line coverage**
+(459 of 513 lines) over 58 tests.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw verify` on Java 21 for every push and pull
+request and uploads the coverage report as the `jacoco-report` artifact.
+
+## Run it with Docker
+
+`docker-compose.yml` starts the API with the `prod` profile and a PostgreSQL database:
+
+```
+JWT_SECRET=some-random-string-at-least-32-characters docker compose up --build
+```
+
+The API is on http://localhost:8080 as before. The database password defaults to `ledgerlens`,
+set `DATABASE_PASSWORD` to change it. The Dockerfile and compose file haven't been run yet (no
+Docker on the machine they were written on).
+
 ## API docs
 
 Swagger UI is at http://localhost:8080/swagger-ui.html and the raw OpenAPI spec at
@@ -146,3 +165,8 @@ Only your own transactions are looked at.
 | GET | `/api/reports/monthly?from=2026-06&to=2026-11` | spending per month |
 | GET | `/api/reports/budgets?month=2026-11` | budget vs actual for a month |
 | GET | `/api/reports/unusual` | charges that look unusual, with the reason |
+
+## Next steps
+
+- Integration tests against a real PostgreSQL with Testcontainers (the tests use H2 for now)
+- A labeled dataset and a classifier to fill in categories for imported rows
