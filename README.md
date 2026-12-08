@@ -1,7 +1,7 @@
 # LedgerLens
 
-A REST API for tracking personal spending: accounts, transactions, monthly budgets and CSV import
-from bank exports.
+A REST API for tracking personal spending: accounts, transactions, monthly budgets, CSV import
+from bank exports, spending reports and flags for unusual charges.
 
 Built with Java 21, Spring Boot and Spring Security (JWT). Uses an in-memory H2 database locally and
 PostgreSQL in production.
@@ -24,9 +24,16 @@ is used.
 ./mvnw test
 ```
 
+## API docs
+
+Swagger UI is at http://localhost:8080/swagger-ui.html and the raw OpenAPI spec at
+http://localhost:8080/v3/api-docs. To try the protected endpoints from the page, call
+`/api/auth/login` (or `register`), copy the `token`, click **Authorize** and paste it in (without
+the word `Bearer`).
+
 ## Logging in
 
-Everything except `/api/auth/*` needs a token. Register or log in to get one:
+Everything except `/api/auth/*` and the API docs needs a token. Register or log in to get one:
 
 ```
 curl -X POST localhost:8080/api/auth/register -H "Content-Type: application/json" \
@@ -93,6 +100,32 @@ shown as a positive number, and leave out `TRANSFER` rows since moving money bet
 accounts isn't spending. Only your own transactions and budgets are used. Months must look like
 `2026-11`, anything else (or a backwards or too long range) gives a 400.
 
+## Unusual charges
+
+```
+curl localhost:8080/api/reports/unusual -H "Authorization: Bearer <token>"
+```
+
+```
+[{"transactionId": 7, "date": "2026-11-11", "merchant": "Netflix", "amount": 15.49, "category": "ENTERTAINMENT",
+  "type": "POSSIBLE_DUPLICATE", "reason": "Same merchant and amount as a charge on 2026-11-10 (1 day earlier)"},
+ {"transactionId": 6, "date": "2026-11-05", "merchant": "Steakhouse", "amount": 60.00, "category": "DINING",
+  "type": "HIGH_FOR_CATEGORY", "reason": "$60.00 is 9.6 standard deviations above your average DINING charge of $24.00"}]
+```
+
+Two checks run over all of your charges (money out, not transfers), newest flags first:
+
+- **High for its category.** Each charge is compared to the average and standard deviation of your
+  *other* charges in the same category (so one huge charge can't raise the average and hide itself).
+  It is flagged when its z-score, `(amount - average) / standard deviation`, is 3 or more. A
+  category needs at least 5 other charges first, so a category with 2 charges never flags. The
+  standard deviation is never taken as less than 10% of the average, so rent that is the same every
+  month doesn't flag a small change.
+- **Possible duplicate.** Same merchant (ignoring case) and same amount within 3 days of each other.
+  The later charge is the one flagged.
+
+Only your own transactions are looked at.
+
 ## Endpoints so far
 
 | Method | Path | What it does |
@@ -112,3 +145,4 @@ accounts isn't spending. Only your own transactions and budgets are used. Months
 | GET | `/api/reports/categories?month=2026-11` | spending by category for a month |
 | GET | `/api/reports/monthly?from=2026-06&to=2026-11` | spending per month |
 | GET | `/api/reports/budgets?month=2026-11` | budget vs actual for a month |
+| GET | `/api/reports/unusual` | charges that look unusual, with the reason |
