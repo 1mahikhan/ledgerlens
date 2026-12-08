@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### classifier ###
+classifier/model/
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
