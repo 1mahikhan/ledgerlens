@@ -13,10 +13,13 @@ import com.ledgerlens.common.UnauthorizedException;
 import com.ledgerlens.user.User;
 import com.ledgerlens.user.UserRepository;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 
+// no token needed here, so Swagger UI doesn't show the lock on these two
 @RestController
 @RequestMapping("/api/auth")
+@SecurityRequirements
 public class AuthController {
 
     private final UserRepository users;
