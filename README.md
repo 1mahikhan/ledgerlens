@@ -40,8 +40,9 @@ JWT_SECRET=some-random-string-at-least-32-characters docker compose up --build
 ```
 
 The API is on http://localhost:8080 as before. The database password defaults to `ledgerlens`,
-set `DATABASE_PASSWORD` to change it. The Dockerfile and compose file haven't been run yet (no
-Docker on the machine they were written on).
+set `DATABASE_PASSWORD` to change it. It also starts the classifier on port 8000, train it first
+so `classifier/model/model.joblib` exists (see below). The Dockerfiles and compose file haven't
+been run yet (no Docker on the machine they were written on).
 
 ## API docs
 
@@ -87,7 +88,80 @@ Supported formats (picked from the header row):
 Dates become `yyyy-MM-dd`, amounts lose `$` and commas (`(12.00)` means -12.00), and merchant names
 are cleaned up, for example `CHECKCARD 1101 CHIPOTLE 1234 NEW YORK NY` becomes `Chipotle`.
 Rows that are already saved on the account (same date, amount and description) are skipped, so
-uploading the same file twice doesn't double count. Imported rows get the category `OTHER` for now.
+uploading the same file twice doesn't double count. Imported rows get a category from the
+classifier when it is running, otherwise `OTHER` (see below).
+
+## Categorizing with the classifier
+
+`classifier/` is a small Python service that guesses a category from a transaction description:
+TF-IDF features (word and character n-grams) and a logistic regression model from scikit-learn,
+served with FastAPI.
+
+### The data
+
+Training data goes in `classifier/data/transactions.csv` (not included, you add it):
+
+```
+description,category
+TRADER JOE'S #552 QPS,GROCERIES
+UBER   *TRIP,TRANSPORT
+```
+
+`category` must be one of the names in `transaction/Category.java`: `GROCERIES`, `DINING`,
+`TRANSPORT`, `RENT`, `UTILITIES`, `SHOPPING`, `ENTERTAINMENT`, `HEALTH`, `EDUCATION`, `INCOME`,
+`TRANSFER`, `OTHER`. The goal is 3,000+ rows: a public dataset of labeled bank or card
+transactions (Kaggle and similar sites have some, check the license before committing it) mapped
+onto these categories, plus your own labeled rows from your own statements. Each category needs at
+least 5 rows or training stops with an error.
+
+`classifier/data/sample.csv` is a small hand-written **sample** (72 rows, 6 per category). It only
+exists so the tests and the demo below can run. It is far too small to say anything about accuracy.
+
+### Train
+
+```
+cd classifier
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python train.py                         # uses data/transactions.csv
+python train.py --data data/sample.csv  # the sample, just to try it
+```
+
+`train.py` holds out 20% of the rows as a test set (stratified by category, fixed seed so the split
+is the same every run), trains on the rest, then prints the row counts, a per-category
+precision/recall report and the held-out accuracy. It saves the model to `model/model.joblib` and
+the same numbers to `model/metrics.json` (both git-ignored).
+
+**Measured accuracy:** not measured yet. After training on the real `transactions.csv`, write the
+held-out accuracy and row count from `model/metrics.json` here, with the date.
+
+### Run
+
+```
+uvicorn app:app --port 8000
+```
+
+```
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"descriptions": ["NETFLIX.COM", "UBER   *TRIP"]}'
+```
+
+The answer has one `{"category": ..., "confidence": ...}` per description, in the same order, where
+`confidence` is the model's probability (0 to 1) for the category it picked. `GET /health` returns
+`{"status": "ok"}`. A request can have at most 1000 descriptions of at most 500 characters each,
+anything else gives a 422. The model is loaded once when the server starts.
+
+Tests: `pytest` in `classifier/` (trains on the sample into a temp folder, nothing else needed).
+
+### How the import uses it
+
+Set `CLASSIFIER_URL` (for example `http://localhost:8000`) before starting the API. On every CSV
+import the new rows' descriptions are sent to `/predict` in one request (batches of 500 for big
+files). A row takes the predicted category only if the confidence is at least
+`ledgerlens.classifier.min-confidence` (0.6), otherwise it gets `OTHER`. If `CLASSIFIER_URL` is
+empty, the service is down, answers with an error or takes longer than 2 seconds
+(`ledgerlens.classifier.timeout-ms`), every row gets `OTHER` and the import still succeeds.
 
 ## Reports
 
@@ -169,4 +243,4 @@ Only your own transactions are looked at.
 ## Next steps
 
 - Integration tests against a real PostgreSQL with Testcontainers (the tests use H2 for now)
-- A labeled dataset and a classifier to fill in categories for imported rows
+- Train the classifier on the full labeled dataset and record the accuracy above
