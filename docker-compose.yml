@@ -23,9 +23,17 @@ services:
       DATABASE_USERNAME: ledgerlens
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-ledgerlens}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random string of at least 32 characters}
+      CLASSIFIER_URL: http://classifier:8000
     depends_on:
       db:
         condition: service_healthy
+      classifier:
+        condition: service_started
+
+  classifier:
+    build: ./classifier
+    ports:
+      - "8000:8000"
 
 volumes:
   db-data:
