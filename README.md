@@ -8,7 +8,7 @@ PostgreSQL in production.
 
 ## Demo
 
-**Live API docs:** _add the Render link here after deploying, ending in `/swagger-ui.html`_
+**Live API docs:** https://ledgerlens-api-vb0w.onrender.com/swagger-ui.html
 
 The live API is on Render's free plan, which sleeps after 15 minutes without traffic. The first
 request after that takes about a minute while it wakes up.
