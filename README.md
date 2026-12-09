@@ -6,6 +6,46 @@ from bank exports, spending reports and flags for unusual charges.
 Built with Java 21, Spring Boot and Spring Security (JWT). Uses an in-memory H2 database locally and
 PostgreSQL in production.
 
+## Demo
+
+**Live API docs:** _add the Render link here after deploying, ending in `/swagger-ui.html`_
+
+The live API is on Render's free plan, which sleeps after 15 minutes without traffic. The first
+request after that takes about a minute while it wakes up.
+
+### Try it in 2 minutes (Swagger UI, nothing to install)
+
+1. Open the live `/swagger-ui.html` (or http://localhost:8080/swagger-ui.html locally).
+2. **POST /api/auth/register** with any email and a password of 8+ characters. Copy the `token`.
+3. Click **Authorize**, paste the token, click **Authorize** again.
+4. **POST /api/accounts** with `{"name": "Chase card", "type": "CREDIT_CARD"}`. Note the `id`.
+5. Download [demo/chase-demo.csv](demo/chase-demo.csv), a made-up November statement in Chase's
+   export format, and upload it with **POST /api/accounts/{accountId}/import**.
+6. **GET /api/reports/unusual** flags the $480 Best Buy charge as high for its category and the
+   second Netflix charge as a possible duplicate.
+7. **GET /api/reports/monthly** with `from=2026-09` and `to=2026-11` shows the November total.
+   Uploading the same file again imports 0 rows, since nothing is counted twice.
+
+The live demo runs without the classifier, so every imported row is `OTHER`. Change one with
+**PUT /api/transactions/{id}** and **GET /api/reports/categories?month=2026-11** splits by category.
+
+### Deploy your own
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1mahikhan/ledgerlens)
+
+1. Make a free Postgres database at [neon.tech](https://neon.tech). From **Connect**, note the
+   host, database name, user and password.
+2. Click the button. Render reads `render.yaml`, generates `JWT_SECRET` and asks for:
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | `jdbc:postgresql://<host>/<database>?sslmode=require` |
+   | `DATABASE_USERNAME` | the Neon user |
+   | `DATABASE_PASSWORD` | the Neon password |
+
+3. Wait for the Docker build (a few minutes), then open `<your Render URL>/swagger-ui.html`.
+   Tables are created on the first start.
+
 ## Run it
 
 ```
