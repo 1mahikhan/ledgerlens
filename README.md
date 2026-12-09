@@ -33,18 +33,16 @@ The live demo runs without the classifier, so every imported row is `OTHER`. Cha
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1mahikhan/ledgerlens)
 
-1. Make a free Postgres database at [neon.tech](https://neon.tech). From **Connect**, note the
-   host, database name, user and password.
-2. Click the button. Render reads `render.yaml`, generates `JWT_SECRET` and asks for:
-
-   | Name | Value |
-   |---|---|
-   | `DATABASE_URL` | `jdbc:postgresql://<host>/<database>?sslmode=require` |
-   | `DATABASE_USERNAME` | the Neon user |
-   | `DATABASE_PASSWORD` | the Neon password |
-
-3. Wait for the Docker build (a few minutes), then open `<your Render URL>/swagger-ui.html`.
+1. Click the button. Render reads `render.yaml`, which makes the API service and a free Render
+   Postgres database, generates `JWT_SECRET` and fills in the database settings. There is
+   nothing to paste.
+2. Wait for the Docker build (a few minutes), then open `<your Render URL>/swagger-ui.html`.
    Tables are created on the first start.
+
+A free Render database expires 30 days after it is made. To keep the demo running past that,
+make a free database at [neon.tech](https://neon.tech) and set `DATABASE_URL`
+(`jdbc:postgresql://<host>/<database>?sslmode=require`), `DATABASE_USERNAME` and
+`DATABASE_PASSWORD` on the service. `DATABASE_URL` wins over the Render database when it is set.
 
 ## Run it
 
