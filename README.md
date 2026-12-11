@@ -19,15 +19,20 @@ request after that takes about a minute while it wakes up.
 2. **POST /api/auth/register** with any email and a password of 8+ characters. Copy the `token`.
 3. Click **Authorize**, paste the token, click **Authorize** again.
 4. **POST /api/accounts** with `{"name": "Chase card", "type": "CREDIT_CARD"}`. Note the `id`.
-5. Download [demo/chase-demo.csv](demo/chase-demo.csv), a made-up November statement in Chase's
-   export format, and upload it with **POST /api/accounts/{accountId}/import**.
+5. Download [demo/chase-demo.csv](demo/chase-demo.csv), a made-up statement in Chase's export
+   format (some September and October shopping, then November), and upload it with
+   **POST /api/accounts/{accountId}/import**. The classifier sorts the rows into categories.
 6. **GET /api/reports/unusual** flags the $480 Best Buy charge as high for its category and the
    second Netflix charge as a possible duplicate.
-7. **GET /api/reports/monthly** with `from=2026-09` and `to=2026-11` shows the November total.
+7. **GET /api/reports/monthly** with `from=2026-09` and `to=2026-11` shows the spending per month.
    Uploading the same file again imports 0 rows, since nothing is counted twice.
 
-The live demo runs without the classifier, so every imported row is `OTHER`. Change one with
-**PUT /api/transactions/{id}** and **GET /api/reports/categories?month=2026-11** splits by category.
+8. **GET /api/reports/categories?month=2026-11** splits November by category. Fix a wrong guess
+   with **PUT /api/transactions/{id}**.
+
+The live classifier is trained on made-up rows (see "The data" below), so it knows common
+merchants only. If it is asleep and doesn't wake within a minute, the import still works and the
+rows get `OTHER`.
 
 ### Deploy your own
 
@@ -78,9 +83,9 @@ JWT_SECRET=some-random-string-at-least-32-characters docker compose up --build
 ```
 
 The API is on http://localhost:8080 as before. The database password defaults to `ledgerlens`,
-set `DATABASE_PASSWORD` to change it. It also starts the classifier on port 8000, train it first
-so `classifier/model/model.joblib` exists (see below). The Dockerfiles and compose file haven't
-been run yet (no Docker on the machine they were written on).
+set `DATABASE_PASSWORD` to change it. It also starts the classifier on port 8000. Its image trains the
+model while it is built (see below). The API and classifier images run on Render; the compose file
+itself hasn't been run yet (no Docker on the machine it was written on).
 
 ## API docs
 
@@ -154,6 +159,13 @@ least 5 rows or training stops with an error.
 
 `classifier/data/sample.csv` is a small hand-written **sample** (72 rows, 6 per category). It only
 exists so the tests and the demo below can run. It is far too small to say anything about accuracy.
+
+`classifier/make_demo_data.py` writes 1,200 **made-up** rows (100 per category) in the style of
+real card exports, built from about 130 common merchant names with random store numbers, cities
+and prefixes like `SQ *`. The Docker image trains on it when there is no `data/transactions.csv`,
+so the live demo has a model that knows common merchants. The same merchants end up in both the
+train and test split, so the accuracy printed after training on it is meaningless: it says
+nothing about real statements.
 
 ### Train
 
