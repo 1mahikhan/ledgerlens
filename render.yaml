@@ -1,4 +1,4 @@
-# Render blueprint for the API and a free Render Postgres. Render fills in the database settings
+# Render blueprint for the API, the category classifier and a free Render Postgres. Render fills in the database settings
 # itself. Free Render databases expire after 30 days, see "Deploy your own" in the README
 services:
   - type: web
@@ -31,6 +31,20 @@ services:
         fromDatabase:
           name: ledgerlens-db
           property: password
+      # the public address of ledgerlens-classifier below, ending in .onrender.com
+      - key: CLASSIFIER_URL
+        sync: false
+      # a sleeping free classifier needs up to a minute to wake, so the first import waits for it
+      - key: LEDGERLENS_CLASSIFIER_TIMEOUTMS
+        value: "60000"
+
+  - type: web
+    name: ledgerlens-classifier
+    runtime: docker
+    plan: free
+    dockerfilePath: ./classifier/Dockerfile
+    dockerContext: ./classifier
+    healthCheckPath: /health
 
 databases:
   - name: ledgerlens-db
